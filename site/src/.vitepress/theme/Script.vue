@@ -9,7 +9,7 @@ const repository = __REPOSITORY__
 const last = script.versions[0]
 const report = `${repository}/issues/new?${new URLSearchParams({ title: `${script.name} ${last.version}: `, body: `\n\n${script.id} ${last.version}` })}`
 const where = script.for.includes('show')
-  ? 'It goes in Templates, to add to any show. Nothing runs until you run it.'
+  ? 'It goes in Templates, to add to any show, or straight into the open one. Nothing runs until you run it.'
   : 'It is added to Extensions, turned off. Nothing runs until you turn it on.'
 
 const phone = ref(false)

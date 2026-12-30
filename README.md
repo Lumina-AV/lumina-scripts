@@ -39,5 +39,6 @@ Add it to `withdrawn.json`, and leave its folder where it is. It is offered no m
 
 - Pages: Source, GitHub Actions. Custom domain, `scripts.lumina-av.com`; Enforce HTTPS.
 - Actions, for outside contributors: approval before a first contributor's workflows run. Workflow permissions: read.
+- Actions, Policies: one for `.github/workflows/authors.yml` alone, whose events are `pull_request_target`. GitHub blocks that event in public repositories otherwise, as it can write to a pull request of anybody: that workflow never takes the pull request's files, and must not.
 - The branch `main`: pull requests only, with "Check" required.
 - Releases: immutable, so that a published file cannot be changed.
