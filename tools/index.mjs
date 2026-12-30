@@ -2,7 +2,8 @@
 //
 //   node tools/index.mjs --releases <file>    from GitHub's list of releases (gh api --paginate --slurp)
 //   node tools/index.mjs                      from dist/releases, to try the website here
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { ROOT, MANIFEST, PICTURE, compare, authors, ids, json, text } from './lib.mjs'
@@ -22,15 +23,24 @@ export function fromGitHub(releases) {
   })
 }
 
+/** A script's picture as Lumina shows it: on this website, and which one it is. */
+export function pictureOf(id, root = ROOT) {
+  const dir = join(root, 'scripts', id)
+  const name = readdirSync(dir).find((n) => PICTURE.test(n))
+  if (!name) return
+  const data = readFileSync(join(dir, name))
+  return { url: `/files/${id}/${name}`, size: data.length, sha256: createHash('sha256').update(data).digest('hex') }
+}
+
 /** What Lumina reads. The newest version first; a version that needs a newer Lumina is stepped over by an older one. */
-export function index(records, withdrawn, present) {
+export function index(records, withdrawn, present, picture = () => undefined) {
   const gone = new Map(withdrawn.map((w) => [w.id, w]))
   const by = Map.groupBy(records.filter((r) => present.has(r.id) && !gone.has(r.id)), (r) => r.id)
   const scripts = [...by.values()].map((all) => {
     all.sort((a, b) => compare(b.version, a.version))
     const { id, name, author, description, for: places, apps, tags, homepage } = all[0]
     return {
-      id, name, author, description, for: places, apps, tags, ...(homepage && { homepage }),
+      id, name, author, description, for: places, apps, tags, ...(homepage && { homepage }), ...(picture(id) && { picture: picture(id) }),
       downloads: all.reduce((n, r) => n + (r.downloads ?? 0), 0),
       versions: all.map(({ version, lumina, date, changes, uses, files, url, size, sha256 }) => ({ version, lumina, date, changes, uses, files, url, size, sha256 }))
     }
@@ -50,7 +60,7 @@ if (process.argv[1] === import.meta.filename) {
   const records = values.releases
     ? fromGitHub(json(values.releases))
     : readdirSync(local).map((d) => ({ ...json(join(local, d, 'record.json')), date: new Date().toISOString().slice(0, 10), downloads: 0 })).map((r) => ({ ...r, url: `/files/${r.file}` }))
-  const all = index(records, json(join(ROOT, 'withdrawn.json')), new Set(ids()))
+  const all = index(records, json(join(ROOT, 'withdrawn.json')), new Set(ids()), pictureOf)
 
   const open = join(ROOT, 'site', 'src', 'public')
   const pictures = join(open, 'files')

@@ -1,14 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ROOT, compare, changes, ids, json, text } from '../tools/lib.mjs'
 import { uses } from '../tools/uses.mjs'
 import { zip } from '../tools/zip.mjs'
 import { pack } from '../tools/pack.mjs'
-import { fromGitHub, index, firstLines } from '../tools/index.mjs'
+import { fromGitHub, index, firstLines, pictureOf } from '../tools/index.mjs'
 import { who, comment } from '../tools/who.mjs'
 
 test('versions, number by number', () => {
@@ -58,6 +58,17 @@ test('the index, from the releases', () => {
   assert.equal(without.scripts.length, 0)
   assert.equal(without.withdrawn[0].reason, 'x')
   assert.equal(index(fromGitHub([release(record)]), [], new Set()).scripts.length, 0)
+})
+
+test('a picture is in the index with its size and hash', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'lumina-picture-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  mkdirSync(join(root, 'scripts', 'a.one'), { recursive: true })
+  assert.equal(pictureOf('a.one', root), undefined)
+  writeFileSync(join(root, 'scripts', 'a.one', 'picture.png'), 'abc')
+  assert.deepEqual(pictureOf('a.one', root), { url: '/files/a.one/picture.png', size: 3, sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' })
+  const { record } = pack(ids()[0])
+  assert.equal(index(fromGitHub([release(record)]), [], new Set([record.id]), () => ({ url: '/p.png' })).scripts[0].picture.url, '/p.png')
 })
 
 test('a release cannot say that it is another', () => {
