@@ -15,7 +15,7 @@ export function strip(code, texts = false) {
 const REACHES = {
   commands: /(?<![.\w$])shell\b/,
   files: /(?<![.\w$])fs\b/,
-  network: /(?<![.\w$])(?:fetch\s*\(|(?:http|net|osc)\b\s*[.[])/
+  network: /(?<![.\w$])(?:fetch\s*\(|(?:http|net|osc|dmx|login)\b\s*[.[])/
 }
 const PAGE = /\b(?:fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon)|\b(?:src|href|action)\s*=\s*["']?\s*(?:https?:)?\/\/|url\(\s*["']?\s*(?:https?:)?\/\//i
 
