@@ -1,0 +1,6 @@
+node_modules/
+dist/
+site/src/.vitepress/cache/
+site/src/public/index.json
+site/src/public/files/
+.DS_Store

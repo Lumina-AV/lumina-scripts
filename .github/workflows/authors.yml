@@ -1,0 +1,61 @@
+# Says so when a pull request touches the script of somebody else. A warning: it refuses nothing.
+#
+# It may write a comment, so it never takes the pull request's files: only their names, from GitHub. What runs is what is published.
+name: Authors
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: authors-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  authors:
+    name: Authors
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      BY: ${{ github.event.pull_request.user.login }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Whose they are
+        run: |
+          mkdir out
+          gh api "repos/$REPO/pulls/$NUMBER/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)' > out/names.txt
+          node tools/who.mjs "$BY" out/names.txt out
+          cat out/result.json
+      - name: Labels
+        run: |
+          label() { # name, colour, whether
+            if [ "$3" = true ]; then
+              gh label create "$1" --color "$2" --force --repo "$REPO"
+              gh pr edit "$NUMBER" --add-label "$1" --repo "$REPO"
+            else
+              gh pr edit "$NUMBER" --remove-label "$1" --repo "$REPO" 2> /dev/null || true
+            fi
+          }
+          label "other author" D93F0B "$(jq .other out/result.json)"
+          label "new script" 0E8A16 "$(jq .isNew out/result.json)"
+          label "repository" 5319E7 "$(jq .outside out/result.json)"
+      - name: Comment
+        run: |
+          old="$(gh api "repos/$REPO/issues/$NUMBER/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- lumina: authors -->"))) | .id' | head -n 1)"
+          if [ -s out/comment.md ]; then
+            if [ -n "$old" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$old" -F body=@out/comment.md > /dev/null
+            else gh pr comment "$NUMBER" --repo "$REPO" --body-file out/comment.md; fi
+          elif [ -n "$old" ]; then gh api -X DELETE "repos/$REPO/issues/comments/$old"; fi

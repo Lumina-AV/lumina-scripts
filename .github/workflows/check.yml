@@ -1,0 +1,34 @@
+# What a pull request proposes, read with the tools that are published: it cannot change its own check. Nothing of a script is run.
+name: Check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: published
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: proposed
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: published/.node-version
+      - name: Scripts
+        env:
+          BY: ${{ github.event.pull_request.user.login }}
+        run: node published/tools/check.mjs --root proposed --base published --by "$BY"
+      - name: The tools' own tests
+        working-directory: proposed
+        run: npm test

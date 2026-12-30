@@ -1,0 +1,90 @@
+# After a merge: a release for each new version, then index.json and the website, on GitHub Pages at https://scripts.lumina-av.com.
+# Once a day for the numbers of downloads. Nothing is published while the repository is private.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One at a time, and one that has begun is let finish.
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  releases:
+    name: Releases
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Packages of what is new
+        run: |
+          gh api "repos/$REPO/releases" --paginate --jq '.[] | select(.draft | not) | .tag_name' > released.txt
+          node tools/pack.mjs --released released.txt
+      - name: A release of each
+        run: |
+          # (A draft until its file is there: the index leaves those out. One that a broken run left behind is made again.)
+          for dir in dist/releases/*/; do
+            [ -d "$dir" ] || continue
+            name="$(basename "$dir")"
+            gh release delete "$name" --repo "$REPO" --yes 2> /dev/null || true
+            gh release create "$name" "$dir"/*.luminascript --repo "$REPO" --target "$(git rev-parse HEAD)" --title "$(jq -r '.name + " " + .version' "$dir/record.json")" --notes-file "$dir/notes.md" --latest=false
+          done
+
+  website:
+    name: Website
+    needs: releases
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: npm ci --ignore-scripts
+      - run: gh api "repos/$REPO/releases" --paginate --slurp > releases.json
+      - run: node tools/index.mjs --releases releases.json
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/site
+
+  deploy:
+    name: Deploy
+    needs: website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write # GitHub Pages asks which workflow made the site
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

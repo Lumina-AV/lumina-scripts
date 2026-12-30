@@ -1,0 +1,11 @@
+{
+  "id": "lumina.night-log",
+  "name": "Night log",
+  "version": "1.0",
+  "author": "Lumina",
+  "description": "What was played and when, in a text file for each day.",
+  "lumina": "0.1",
+  "for": "extension",
+  "apps": ["cue", "visuals", "live"],
+  "tags": ["Logs"]
+}

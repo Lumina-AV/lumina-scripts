@@ -1,0 +1,11 @@
+{
+  "id": "lumina.tally-by-osc",
+  "name": "Tally by OSC",
+  "version": "1.0",
+  "author": "Lumina",
+  "description": "The lamp of each input of Lumina Live, for lights, a phone or a desk.",
+  "lumina": "0.1",
+  "for": "extension",
+  "apps": ["live"],
+  "tags": ["Tally", "Lighting"]
+}
