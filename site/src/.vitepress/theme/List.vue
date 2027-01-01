@@ -59,7 +59,13 @@ onUnmounted(() => removeEventListener('popstate', read))
 
 <template>
   <div class="list">
-    <h1 class="unseen">Scripts and extensions</h1>
+    <div class="opening">
+      <h1>Scripts and extensions</h1>
+      <div>
+        <p class="lead">Ready-made additions to Lumina, such as a log of the show or a tally light. Install one from its page, or download the file. All are free, under the MIT licence.</p>
+        <p><a class="onward" href="/publish.html">Publish a script</a></p>
+      </div>
+    </div>
     <aside :class="{ open: filters }" id="filters">
       <fieldset v-for="g in groups" :key="g.key">
         <legend>{{ g.name }}</legend>
@@ -90,7 +96,7 @@ onUnmounted(() => removeEventListener('popstate', read))
               <strong>{{ s.name }}</strong>
               <span>{{ s.description }}</span>
               <small class="wide">{{ s.author }}, version {{ s.version }}</small>
-              <small class="phone">{{ apps(s.apps) }}, {{ s.author }}</small>
+              <small class="phone">{{ apps(s.apps) }}, {{ s.author }}, version {{ s.version }}</small>
             </span>
             <span class="for wide"><span>{{ apps(s.apps) }}</span><span>{{ type(s.for) }}</span></span>
             <span class="numbers wide"><span>{{ day(s.date) }}</span><span>{{ count(s.downloads, 'download') }}</span></span>

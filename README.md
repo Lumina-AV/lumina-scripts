@@ -17,6 +17,8 @@ npm run index        index.json and what the pages are made of
 npm run dev          the website, at http://localhost:5177
 ```
 
+The website has the look of [lumina-av.com](https://lumina-av.com): its theme is in `site/src/.vitepress/theme/`. `colour.mjs` there has the colours and the words of Lumina's script editor.
+
 Nothing of a script is ever run here: it is read, and its code parsed.
 
 ## What happens on GitHub
