@@ -10,6 +10,7 @@ import { zip } from '../tools/zip.mjs'
 import { pack } from '../tools/pack.mjs'
 import { fromGitHub, index, firstLines, pictureOf } from '../tools/index.mjs'
 import { who, comment } from '../tools/who.mjs'
+import { block } from '../site/src/.vitepress/theme/colour.mjs'
 
 test('versions, number by number', () => {
   assert.equal(compare('1.10', '1.9'), 1)
@@ -91,6 +92,16 @@ test('the tags that Publish names are those that pass', () => {
 })
 
 test('the first lines that do something', () => assert.deepEqual(firstLines('/* a\n b */\n// c\n\nlog(1);\n  // d\nlog(2);'), ['log(1);', 'log(2);']))
+
+test('code in colours is still text', () => {
+  const all = `log("<img src=x onerror=1>", '</span>', 12); // <b>&amp;</b>\n\`\${a}<i>\`; <script>x</script> "no end <u>`
+  const html = block(all, 'js')
+  const plain = html.replace(/<span style="color:#[0-9A-F]{6}">|<\/span>/g, '')
+  assert.doesNotMatch(plain, /[<>]/)
+  assert.equal(plain.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&'), all)
+  assert.match(html, /<span style="color:#E8B03A">log<\/span>/)
+  assert.equal(block('<a> const', ''), '&lt;a&gt; const')
+})
 
 test('whose scripts a pull request touches', () => {
   const known = { 'a.one': ['Anna'], 'b.two': ['bob', 'carl'] }

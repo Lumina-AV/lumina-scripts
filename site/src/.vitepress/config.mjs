@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress'
 import { fileURLToPath } from 'node:url'
 import { REPOSITORY } from './site.mjs'
+import { block } from './theme/colour.mjs'
 
 export default defineConfig({
   title: 'Lumina Scripts',
@@ -12,10 +13,10 @@ export default defineConfig({
   metaChunk: true,
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg' }]],
   sitemap: { hostname: 'https://scripts.lumina-av.com' },
-  // Code as it is, in one colour, as in the READMEs.
+  // Code in the colours of Lumina's editor, as in the READMEs.
   markdown: {
     config(md) {
-      md.renderer.rules.fence = (tokens, i) => `<pre v-pre><code>${md.utils.escapeHtml(tokens[i].content)}</code></pre>\n`
+      md.renderer.rules.fence = (tokens, i) => `<pre v-pre><code>${block(tokens[i].content, tokens[i].info)}</code></pre>\n`
     }
   },
   vite: {

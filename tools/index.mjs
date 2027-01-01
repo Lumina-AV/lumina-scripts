@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { block } from '../site/src/.vitepress/theme/colour.mjs'
 import { ROOT, MANIFEST, PICTURE, compare, authors, ids, json, text } from './lib.mjs'
 
 /** The releases as records, with where each is, when it came and how often it was downloaded. */
@@ -73,7 +74,7 @@ if (process.argv[1] === import.meta.filename) {
   const { createMarkdownRenderer } = await import('vitepress')
   const md = await createMarkdownRenderer(join(ROOT, 'site', 'src'), { html: false, attrs: { disable: true }, linkify: false, anchor: { permalink: false } })
   md.disable('snippet') // (It would put a file of this computer in the page.)
-  md.renderer.rules.fence = (tokens, i) => `<pre><code>${md.utils.escapeHtml(tokens[i].content)}</code></pre>\n`
+  md.renderer.rules.fence = (tokens, i) => `<pre><code>${block(tokens[i].content, tokens[i].info)}</code></pre>\n`
   const image = md.renderer.rules.image
   const pages = []
   for (const s of all.scripts) {
